@@ -1,0 +1,8 @@
+{
+  "name": "tetsu-market",
+  "owner": { "name": "Tetsu" },
+  "metadata": { "description": "Tetsu 台股實作課的 Claude Code 外掛來源" },
+  "plugins": [
+    { "name": "tetsu-stock", "source": "./plugins/tetsu-stock" }
+  ]
+}

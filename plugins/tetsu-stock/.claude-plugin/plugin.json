@@ -1,0 +1,6 @@
+{
+  "name": "tetsu-stock",
+  "version": "0.1.0",
+  "description": "Tetsu 台股課程的盤後觀測、個股診斷與交易復盤工作流程",
+  "author": { "name": "Tetsu" }
+}

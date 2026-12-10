@@ -25,6 +25,9 @@ class MarketReportTests(unittest.TestCase):
     def test_refuses_stale_exchange_date(self):
         with self.assertRaises(ValueError):
             market_sources.dated('{"date":"20261208","stat":"ok"}', date(2026, 12, 9))
+        request = market_sources.fund_url(date(2026, 12, 9))
+        self.assertIn("dayDate=20261209", request)
+        self.assertIn("type=day", request)
 
     def test_weekend_and_unconfirmed_session_skip_send(self):
         for t in (datetime(2026, 12, 12, 19, tzinfo=market_sources.TAIPEI),

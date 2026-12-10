@@ -117,7 +117,7 @@ def make_report(day, history, cutoff, strict):
     urls = source.market_urls(day)
     for key in ("company_tw", "company_otc"):
         del urls[key]
-    urls.update({f"fund:{d}": source.query(d, "/rwd/zh/fund/BFI82U") for d in sessions[-5:]})
+    urls.update({f"fund:{d}": source.fund_url(d) for d in sessions[-5:]})
     raw = source.read_all(urls)
     otc = optional(source.otc_index, raw["otc_index"], day)
     vix = optional(source.vix_series, raw["vix"], day-timedelta(days=1))

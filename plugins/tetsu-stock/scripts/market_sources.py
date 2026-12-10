@@ -62,6 +62,10 @@ def query(day, path, root=TW):
     return f"{root}{path}?date={day:%Y%m%d}&response=json"
 
 
+def fund_url(day):
+    return f"{TW}/rwd/zh/fund/BFI82U?dayDate={day:%Y%m%d}&type=day&response=json"
+
+
 def monthly_urls(day):
     months = [day]
     for _ in range(2):

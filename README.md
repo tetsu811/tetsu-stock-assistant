@@ -18,6 +18,7 @@ Claude Code 課程試教版。這個 repo 是學員安裝及更新 Skill 的共�
 | /tetsu-stock:market-report | 用官方來源整理盤後市場、VIX、外匯 |
 | /tetsu-stock:stock-diagnosis | 用固定規則判讀台股日線 |
 | /tetsu-stock:trade-review | 用月對帳資料與事前規則核對成交 |
+| /tetsu-stock:version | 檢查目前安裝的版本 |
 
 ## 更新
 

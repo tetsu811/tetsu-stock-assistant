@@ -19,6 +19,7 @@ Claude Code 課程試教版。這個 repo 是學員安裝及更新 Skill 的共�
 | /tetsu-stock:stock-diagnosis | 用固定規則判讀台股日線 |
 | /tetsu-stock:trade-review | 用月對帳資料與事前規則核對成交 |
 | /tetsu-stock:version | 檢查目前安裝的版本 |
+| /tetsu-stock:line-setup | 逐步完成個人 LINE 設定與交易日排程 |
 
 ## 更新
 
@@ -33,7 +34,11 @@ claude plugin update tetsu-stock@tetsu-market
 
 ## 使用範圍
 
-這版提供在 Claude Code 內手動呼叫的工作流程。市場日報可依當下資料工具取得事實，查不到時標記缺值，或使用學員提供的資料。個股規則以 Python 3 標準函式庫執行，輸入需先轉為附日期的日線 JSON。券商格式轉換、LINE 收圖／推播與背景排程需要另外設定執行環境。把對帳單和 LINE 金鑰放在自己的私有位置。公開 repo 用於發版。
+第一堂可從 /tetsu-stock:line-setup 開始。Claude Code 帶你完成 LINE 官方帳號憑證、安裝共用排程與驗收。排程在學員的私人 GitHub repo 執行，數據與送訊程式沿用本 repo，電腦關機也能跑。私人 repo 只保存自己的觸發設定與 GitHub Actions Secrets，不需要 fork 課程 repo。
+
+第一版於交易日台北 18:23 開始檢查，19:23／20:23 補跑。交易日由證交所當日收盤紀錄確認。加權、櫃買、VIX 或當日 USD/TWD 缺少時跳過推播，後續時段重試。成功的同一交易日請求會由 LINE 重試金鑰去重。GitHub Actions 有時會延遲。USD/JPY 使用 Fed H.10 週發布的日資料，附原始觀測日。日報保留重要消息的官方標題與連結。
+
+個股規則使用 Python 3。個股與復盤的 Claude Code 指令可以手動執行，LINE 收圖及券商檔案自動匯入仍待接入。把對帳單和 LINE 金鑰放在自己的私有位置。
 
 後續若有會員功能，透過獨立服務驗證會員資格。基礎診斷仍以本外掛直接執行。
 

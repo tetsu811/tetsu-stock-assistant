@@ -1,0 +1,31 @@
+name: 台股 LINE 盤後日報（個人）
+
+on:
+  schedule:
+    # UTC 10:23／11:23／12:23 = 台北 18:23／19:23／20:23。
+    - cron: '23 10,11,12 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 先選 preview 檢查最新盤後資料，再用 test 驗證手機收訊
+        type: choice
+        default: preview
+        options:
+          - preview
+          - test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tetsu-personal-line-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    uses: tetsu811/tetsu-stock-assistant/.github/workflows/line-report.yml@main
+    with:
+      mode: ${{ github.event_name == 'schedule' && 'send' || inputs.mode }}
+    secrets:
+      LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+      LINE_RECIPIENT_ID: ${{ secrets.LINE_RECIPIENT_ID }}

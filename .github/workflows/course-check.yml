@@ -1,0 +1,30 @@
+name: Course checks
+on:
+  push:
+    paths:
+      - 'plugins/tetsu-stock/**'
+      - 'tests/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+    inputs:
+      live_preview:
+        description: Use public data to render a report preview
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -v
+  live:
+    if: github.event_name == 'workflow_dispatch' && inputs.live_preview
+    uses: ./.github/workflows/line-report.yml
+    with:
+      mode: preview

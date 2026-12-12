@@ -76,6 +76,7 @@ gh project item-edit --project-id <看板 ID> --id <項目 ID> --field-id <欄�
 - 修 bug 時先寫一個能重現該 bug 的失敗測試，再修正。
 - 單元測試不連網：外部資料用固定樣本字串，或以 `unittest.mock.patch` 替換 `market_sources.read_all`。
 - 為既有程式補測試時無法先看到紅燈，改為刻意改壞程式，確認測試會失敗後再還原。
+- 改壞檢查時先設 `export PYTHONDONTWRITEBYTECODE=1`：macOS 內建 Python 的 `.pyc` 快取（在 `~/Library/Caches/com.apple.python`）只以修改時間（秒）與檔案大小判斷是否過期，同一秒內的改壞與還原會讓測試跑到舊版程式。結果可疑時先刪除該處對應本 repo 的快取再重跑。
 - PR 說明列出先失敗、後通過的測試。
 
 ## 不可提交

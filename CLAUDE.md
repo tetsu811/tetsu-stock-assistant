@@ -42,6 +42,22 @@ gh issue view <卡號>
 - 測試：`python3 -m unittest discover -s tests -v`。push 改到 `plugins/tetsu-stock/`、`tests/` 或 workflow 時，CI（`course-check.yml`）會自動執行。
 - 驗證外掛：`claude plugin validate .` 與 `claude plugin validate plugins/tetsu-stock`。
 
+## 測試驅動開發（TDD）
+
+新功能與修正一律先寫測試，再寫程式：
+
+1. **紅燈**：依卡片的「完成條件」寫測試，執行並確認測試失敗，而且失敗原因是功能尚未實作，不是測試本身寫錯。
+2. **綠燈**：寫最少的程式讓測試通過。
+3. **整理**：整理程式碼，測試保持通過。
+
+規則：
+
+- 測試的預期值來自需求、卡片或官方資料，不照程式的實際輸出抄。
+- 修 bug 時先寫一個能重現該 bug 的失敗測試，再修正。
+- 單元測試不連網：外部資料用固定樣本字串，或以 `unittest.mock.patch` 替換 `market_sources.read_all`。
+- 為既有程式補測試時無法先看到紅燈，改為刻意改壞程式，確認測試會失敗後再還原。
+- PR 說明列出先失敗、後通過的測試。
+
 ## 不可提交
 
 - LINE token、User ID、`.env*` 等任何憑證。

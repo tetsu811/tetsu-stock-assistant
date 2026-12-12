@@ -66,11 +66,16 @@ def fund_url(day):
     return f"{TW}/rwd/zh/fund/BFI82U?dayDate={day:%Y%m%d}&type=day&response=json"
 
 
-def monthly_urls(day):
+def recent_months(day, count):
+    """The given day, then the last day of each of the count-1 previous months."""
     months = [day]
-    for _ in range(2):
+    for _ in range(count - 1):
         months.append(months[-1].replace(day=1) - timedelta(days=1))
-    return {f"tw{i}": query(d, "/rwd/zh/afterTrading/FMTQIK") for i, d in enumerate(months)}
+    return months
+
+
+def monthly_urls(day, count=3):
+    return {f"tw{i}": query(d, "/rwd/zh/afterTrading/FMTQIK") for i, d in enumerate(recent_months(day, count))}
 
 
 def monthly(raw):
@@ -227,3 +232,66 @@ def announcements(raw, symbol):
             continue
         rows.append((day, clean(fields["主旨"]), MOPS, "公開資訊觀測站", datetime.combine(day, stamp, TAIPEI)))
     return rows
+
+
+def stock_day_url(symbol, month):
+    return f"{TW}/rwd/zh/afterTrading/STOCK_DAY?" + urlencode({"date": f"{month:%Y%m}01", "stockNo": symbol, "response": "json"})
+
+
+def tpex_stock_url(symbol, month):
+    return f"{OTC}/www/zh-tw/afterTrading/tradingStock?" + urlencode({"code": symbol, "date": f"{month:%Y/%m}/01", "response": "json"})
+
+
+def tpex_index_url(month):
+    return f"{OTC}/www/zh-tw/indexInfo/inx?" + urlencode({"date": f"{month:%Y/%m}/01", "response": "json"})
+
+
+def _number(value):
+    text = str(value).replace(",", "").strip()
+    return float(text) if re.fullmatch(r"[+-]?\d+(?:\.\d+)?", text) else None
+
+
+def _daily_rows(rows, fields, names, volume_scale):
+    """Map date -> (close, volume in shares, ex-rights flag); skip rows without a close."""
+    fields = [re.sub(r"\s", "", f) for f in fields]
+    day_i, volume_i, close_i, change_i = (fields.index(n) for n in names)
+    result = {}
+    for row in rows:
+        close = _number(row[close_i])
+        if close is None or close <= 0:
+            continue
+        volume = _number(row[volume_i])
+        # A change that is not a plain number (TWSE "X0.00", TPEx "除息") marks an ex-rights day.
+        ex_rights = _number(row[change_i]) is None
+        result[date_value(row[day_i])] = (close, None if volume is None else volume * volume_scale, ex_rights)
+    return result
+
+
+def twse_stock_bars(raw):
+    """Return (name, bars) from TWSE STOCK_DAY, or None when TWSE has no such data."""
+    payload = json.loads(raw)
+    if payload.get("stat") != "OK":
+        return None
+    parts = payload.get("title", "").split()
+    name = parts[2] if len(parts) > 2 else ""
+    bars = _daily_rows(payload["data"], payload["fields"], ("日期", "成交股數", "收盤價", "漲跌價差"), 1)
+    return name, bars
+
+
+def tpex_stock_bars(raw):
+    """Return (name, bars) from TPEx tradingStock, or None when TPEx has no such data."""
+    payload = json.loads(raw)
+    tables = payload.get("tables") or []
+    if str(payload.get("stat", "")).lower() != "ok" or not tables or not tables[0].get("data"):
+        return None
+    table = tables[0]
+    bars = _daily_rows(table["data"], table["fields"], ("日期", "成交張數", "收盤", "漲跌"), 1000)
+    return payload.get("name", ""), bars
+
+
+def tpex_index_history(raw):
+    """Map date -> TPEx index close from the monthly index query."""
+    table = json.loads(raw)["tables"][0]
+    fields = [re.sub(r"\s", "", f) for f in table["fields"]]
+    day_i, close_i = fields.index("日期"), fields.index("收市")
+    return {date_value(row[day_i]): num(row[close_i]) for row in table["data"]}

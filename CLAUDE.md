@@ -21,6 +21,7 @@ Tetsu 台股課程的 Claude Code 外掛（marketplace `tetsu-market`、外掛 `
 - **階段**用 Milestone 表示：`1. 現在可做`、`2. 待 Tetsu 回覆`、`3. 方案決定後`、`4. 上線前`。
 - **類別**用 label 表示：`維運`、`測試`、`個股診斷`、`交易復盤`、`日報`、`實驗`、`LINE 互動`、`待 Tetsu 決定`。
 - 卡片內文的「依賴」列出要先完成的卡；「請 Tetsu 回答」的勾選清單是等 Tetsu 回覆的問題。
+- **看板狀態**：`待辦` → `進行中`（開始動手）→ `審核中`（PR 已開，等待合併）→ `完成`；等待他人回覆或外部條件時設為 `卡住`。
 
 常用指令：
 
@@ -35,6 +36,25 @@ gh issue view <卡號>
 - 標題寫要做的事，內文分「背景」「要做」「完成條件」，有前置卡時加「依賴」。
 - 加上 label 與 milestone。
 - 加進看板：`gh project item-add 1 --owner Chuweii --url <issue 網址>`（需要 `gh auth refresh -h github.com -s project` 的權限）。
+
+## 工作流程
+
+每件事都依下列順序進行：
+
+1. **先有卡**：動手前確認有對應的卡片；沒有就先開卡（格式見「任務管理」）。開始動手時把卡片移到 `進行中`。
+2. **先寫測試**：依「測試驅動開發」先寫會失敗的測試。不需要寫測試的工作（例如純文件），先向使用者說明打算怎麼驗證。
+3. **實作**。
+4. **確認後才送出**：實作完先把本機的改動交給使用者確認。確認沒問題後，才 commit、push、開 PR，並把卡片移到 `審核中`。PR 合併後卡片移到 `完成`。
+
+改卡片狀態可以在看板網頁拖曳，或用指令：
+
+```sh
+gh project item-list 1 --owner Chuweii --format json    # 查卡片的項目 ID
+gh project field-list 1 --owner Chuweii --format json   # 查 Status 欄位 ID 與選項 ID
+gh project item-edit --project-id <看板 ID> --id <項目 ID> --field-id <欄位 ID> --single-select-option-id <選項 ID>
+```
+
+看板 ID 可用 `gh project view 1 --owner Chuweii --format json --jq .id` 查詢。
 
 ## 開發
 

@@ -116,6 +116,12 @@ class BuildTests(unittest.TestCase):
         with self.assertRaises(stock_bars.FetchError):
             self.build(requested=self.days[-1] + timedelta(days=1), explicit=True)
 
+    def test_both_series_end_at_as_of(self):
+        payload = self.build(requested=self.days[-10], explicit=True)
+        as_of = self.days[-10].isoformat()
+        self.assertEqual(payload["bars"][-1]["date"], as_of)
+        self.assertEqual(payload["benchmark_bars"][-1]["date"], as_of)
+
     def test_ex_rights_inside_window_is_not_comparable(self):
         bars = dict(self.bars)
         bars[self.days[-20]] = (bars[self.days[-20]][0], 1000.0, True)

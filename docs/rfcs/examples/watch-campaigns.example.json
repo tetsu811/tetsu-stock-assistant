@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "timezone": "Asia/Taipei",
+  "campaigns": [
+    {
+      "id": "year-end-risk-2026",
+      "title": "年底外資避險觀察",
+      "enabled": true,
+      "start_date": "2026-12-15",
+      "end_date": "2027-01-14",
+      "priority": 100,
+      "report": "market-close",
+      "watch": {
+        "metrics": [
+          "gold",
+          "foreign_txf_net_oi",
+          "vix",
+          "dxy",
+          "us10y"
+        ],
+        "stocks": [
+          "NVDA",
+          "ORCL",
+          "CRWV"
+        ],
+        "events": [
+          "FOMC",
+          "month-end settlement",
+          "AI company financing"
+        ]
+      },
+      "signals": [
+        {
+          "id": "foreign-short-gold-up",
+          "foreign_txf_state": "short_added",
+          "gold_trend": "up",
+          "status": "danger",
+          "interpretation": "外資加碼台指期淨空且黃金走強，避險需求升高；需由 VIX、廣度、連續性或外資現貨至少一項確認。"
+        },
+        {
+          "id": "foreign-cover-gold-down",
+          "foreign_txf_state": "short_covered",
+          "gold_trend": "down",
+          "status": "positive",
+          "interpretation": "外資回補淨空且黃金走弱，風險偏好可能改善。"
+        }
+      ],
+      "line_heading": "本期特別觀察｜年底外資避險"
+    }
+  ]
+}

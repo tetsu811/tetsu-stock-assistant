@@ -42,6 +42,10 @@ claude plugin update tetsu-stock@tetsu-market
 
 後續若有會員功能，透過獨立服務驗證會員資格。基礎診斷仍以本外掛直接執行。
 
+## 設計中的服務
+
+- [AI 大盤晚報與 LINE 圖片個股分析 PRD（工作草稿）](docs/rfcs/ai-market-line-and-stock-image-analysis.md)：定義黃金 × 外資台指期、期間觀察主題，以及 LINE 收圖後的消息、供應鏈、籌碼與技術分析。此文件供 review，尚未代表功能已上線。
+
 ## 維護者發布檢查
 
 1. 新能力加在 plugins/tetsu-stock/skills/，既有指令名稱保持相容。

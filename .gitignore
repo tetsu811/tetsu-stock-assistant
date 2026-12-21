@@ -4,3 +4,6 @@
 __pycache__/
 private/
 statements/
+.dev.vars*
+.wrangler/
+node_modules/

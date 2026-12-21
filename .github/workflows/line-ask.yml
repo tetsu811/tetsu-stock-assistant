@@ -1,0 +1,62 @@
+name: Tetsu LINE 問股
+
+# The caller is the learner's workflow_dispatch; its inputs carry LINE's raw webhook.
+# line_ask.py reads them from the event file so they never appear in logs or shell code.
+on:
+  workflow_call:
+    secrets:
+      LINE_CHANNEL_SECRET:
+        required: true
+      LINE_CHANNEL_ACCESS_TOKEN:
+        required: true
+      LINE_RECIPIENT_ID:
+        required: true
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  CLAUDE_VERSION: 2.1.352
+  DISABLE_AUTOUPDATER: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: 取得課程程式
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - name: 驗證訊息
+        id: receive
+        env:
+          LINE_CHANNEL_SECRET: ${{ secrets.LINE_CHANNEL_SECRET }}
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_RECIPIENT_ID: ${{ secrets.LINE_RECIPIENT_ID }}
+        run: python3 plugins/tetsu-stock/scripts/line_ask.py receive "$RUNNER_TEMP/ask"
+      - name: 安裝 Claude Code
+        if: steps.receive.outputs.stocks != '0'
+        run: |
+          set -euo pipefail
+          curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: 抓資料與計算
+        if: steps.receive.outputs.stocks != '0'
+        run: python3 plugins/tetsu-stock/scripts/line_ask.py analyze "$RUNNER_TEMP/ask"
+      - name: Claude 撰寫
+        if: steps.receive.outputs.stocks != '0'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python3 plugins/tetsu-stock/scripts/line_ask.py compose "$RUNNER_TEMP/ask"
+      - name: 回覆或推播
+        if: steps.receive.outputs.stocks != '0'
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_RECIPIENT_ID: ${{ secrets.LINE_RECIPIENT_ID }}
+        run: python3 plugins/tetsu-stock/scripts/line_ask.py deliver "$RUNNER_TEMP/ask"

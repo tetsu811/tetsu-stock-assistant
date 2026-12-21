@@ -1,0 +1,25 @@
+name: 台股 LINE 問股（個人）
+
+# Tetsu's relay starts this workflow for each LINE webhook. Do not run it by hand.
+# No concurrency group: a group keeps only one waiting run and would drop questions.
+on:
+  workflow_dispatch:
+    inputs:
+      body:
+        description: 由中繼站填入的 LINE 原始內容
+        required: true
+      signature:
+        description: 由中繼站填入的 LINE 簽章
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  ask:
+    uses: tetsu811/tetsu-stock-assistant/.github/workflows/line-ask.yml@main
+    secrets:
+      LINE_CHANNEL_SECRET: ${{ secrets.LINE_CHANNEL_SECRET }}
+      LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+      LINE_RECIPIENT_ID: ${{ secrets.LINE_RECIPIENT_ID }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

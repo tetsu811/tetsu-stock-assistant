@@ -9,7 +9,7 @@ Tetsu 台股課程的 Claude Code 外掛（marketplace `tetsu-market`、外掛 `
 
 ## 協作規則
 
-- 不直接 push `main`。每項改動開分支、送 PR，由 Tetsu 合併。
+- 不直接 push `main`。每項改動開分支、送 PR，由 Cindy（`cindyhohua`）審核並合併。
 - 分支命名：`<類型>/<卡號>-<簡述>`，例如 `feat/1-claude-md`。類型用 `feat`、`fix`、`test`、`docs`。
 - PR 內文以 `Closes #<卡號>` 關聯卡片，合併後卡片自動關閉。
 - 改到 `plugins/tetsu-stock/` 內學員會用到的內容時，依 README「維護者發布檢查」調升版本並更新 `CHANGELOG.md`。

@@ -45,6 +45,7 @@ claude plugin update tetsu-stock@tetsu-market
 ## 設計中的服務
 
 - [AI 大盤晚報與 LINE 圖片個股分析 PRD（工作草稿）](docs/rfcs/ai-market-line-and-stock-image-analysis.md)：定義黃金 × 外資台指期、期間觀察主題，以及 LINE 收圖後的消息、供應鏈、籌碼與技術分析。此文件供 review，尚未代表功能已上線。
+- [持股健診 v0.3 規格](docs/rfcs/stock-checkup.md) · [API 介接與限制](docs/rfcs/stock-checkup-api.md) · [查詢範例 JSON](docs/rfcs/examples/stock-checkup-endpoints.json)。目前供設計審查，尚未實作。
 
 ## 維護者發布檢查
 

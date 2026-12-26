@@ -23,6 +23,8 @@ export async function askGemini({ instruction, input, schema, timeoutMs }, apiKe
 }
 
 const isTemporary = (error) => error.name === "TimeoutError" || error.status >= 500;
+/** 等一下再試就可能成功的錯誤，包含額度用完。 */
+export const isBusy = (error) => isTemporary(error) || error.status === 429;
 
 async function callOnce(body, timeoutMs, apiKey) {
   const response = await fetch(GEMINI_URL, {

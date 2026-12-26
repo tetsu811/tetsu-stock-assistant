@@ -1,8 +1,9 @@
-import { DEMO_STOCKS } from "./demo-stocks.js";
+import { parseAction, runChart, runCheckup } from "./checkup.js";
+import { isListed, openMarket, symbolByName } from "./market.js";
 import { writeReport } from "./report.js";
 import { answerScreenshot } from "./screenshot.js";
 
-const HINT = "這是試作版，只有示範資料。請傳 2330（台積電）、2317（鴻海），或一張假的庫存截圖。";
+const HINT = "請傳上市櫃股票的代號或股名，例如 2330，或傳一張假的庫存截圖。";
 
 export default {
   async fetch(request, env, ctx) {
@@ -14,7 +15,7 @@ export default {
     const { events = [] } = JSON.parse(new TextDecoder().decode(body));
     for (const event of events) {
       const { type, userId } = event.source ?? {};
-      if (event.type === "message" && type === "user" && userId && userId === env.LINE_USER_ID) {
+      if (["message", "postback"].includes(event.type) && type === "user" && userId && userId === env.LINE_USER_ID) {
         // LINE 要求 2 秒內回應，所以分析放到背景執行（回應後最多 30 秒）。
         ctx.waitUntil(answer(event, env));
       } else {
@@ -37,33 +38,46 @@ async function signedByLine(body, signature, secret) {
 }
 
 async function answer(event, env) {
-  const { type, id, contentProvider } = event.message;
-  const isPhoto = type === "image" && contentProvider?.type === "line";
-  const stock = type === "text" ? findStock(event.message.text) : null;
-  if (!stock && !isPhoto) return line("message/reply", replyBody(event, HINT), env);
+  const task = findTask(event, env);
+  if (!task) return line("message/reply", replyBody(event, [textMessage(HINT)]), env);
 
   const loading = line("chat/loading/start", { chatId: env.LINE_USER_ID, loadingSeconds: 40 }, env);
-  const { text, log } = isPhoto ? await answerScreenshot(id, env) : await answerStock(stock, env);
+  const { messages, log } = await task();
   await loading;
-  const reply_status = await line("message/reply", replyBody(event, text), env);
-  console.log(JSON.stringify({
-    ...log,
-    reply_status,
-    since_message_ms: Date.now() - event.timestamp,
-  }));
+  const reply_status = await line("message/reply", replyBody(event, messages), env);
+  console.log(JSON.stringify({ ...log, reply_status, since_message_ms: Date.now() - event.timestamp }));
 }
 
-async function answerStock(stock, env) {
-  const { text, ...result } = await writeReport(stock, env.GEMINI_API_KEY);
-  return { text, log: { symbol: stock.symbol, ...result } };
+/** 把 LINE 事件對應到要做的事；看不懂的回傳 null。 */
+function findTask({ type, message, postback }, env) {
+  if (type === "postback") {
+    const request = parseAction(postback.data);
+    if (!request) return null;
+    const { action, holdings } = request;
+    if (action === "full") return () => fullReport(holdings[0].symbol, env, holdings[0]);
+    return async () => {
+      const market = openMarket(env.FINMIND_TOKEN);
+      return { messages: await (action === "chart" ? runChart(holdings[0].symbol, market) : runCheckup(holdings, market)), log: { action, holdings: holdings.length, ...market.log } };
+    };
+  }
+  if (message.type === "image" && message.contentProvider?.type === "line") return () => answerScreenshot(message.id, env);
+  const symbol = message.type === "text" && findSymbol(message.text.trim());
+  return symbol ? () => fullReport(symbol, env) : null;
 }
 
-function findStock(text) {
-  const wanted = text.trim();
-  return Object.values(DEMO_STOCKS).find((s) => s.symbol === wanted || s.name === wanted);
+async function fullReport(symbol, env, holding) {
+  const market = openMarket(env.FINMIND_TOKEN), started = Date.now();
+  const stock = await market.loadStock(symbol);
+  const log = { symbol, ...market.log, finmind_ms: Date.now() - started };
+  if (!stock) return { messages: [textMessage("目前查不到這檔的資料，請稍後再試。")], log };
+  const { text, ...result } = await writeReport(stock, env.GEMINI_API_KEY, holding);
+  return { messages: [textMessage(text)], log: { ...log, ...result } };
 }
 
-const replyBody = (event, text) => ({ replyToken: event.replyToken, messages: [{ type: "text", text }] });
+const findSymbol = (text) => (isListed(text.toUpperCase()) ? text.toUpperCase() : symbolByName(text));
+
+const textMessage = (text) => ({ type: "text", text });
+const replyBody = (event, messages) => ({ replyToken: event.replyToken, messages });
 
 async function line(path, body, env) {
   try {

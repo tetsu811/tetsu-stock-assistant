@@ -1,10 +1,12 @@
 import { Buffer } from "node:buffer";
-import { DEMO_NAMES } from "./demo-stocks.js";
-import { askGemini, describeError } from "./gemini.js";
+import { confirmButtons, MAX_STOCKS } from "./checkup.js";
+import { num, signed } from "./format.js";
+import { askGemini, describeError, isBusy } from "./gemini.js";
+import { symbolByName } from "./market.js";
 
 const MAX_BYTES = 5_000_000;
-const MAX_STOCKS = 5;
 const RETRY_TEXT = "讀不到庫存內容，請重傳一張清楚的假截圖，或直接傳代號，例如 2330。";
+const BUSY_TEXT = "AI 目前忙線，不是截圖的問題。請過一兩分鐘再傳一次，或直接傳代號，例如 2330。";
 
 const INSTRUCTION = `讀出券商庫存截圖裡的每一檔股票，依畫面順序列出。
 - name：股票名稱，照畫面逐字抄寫；被截短也照抄，不要補完。
@@ -54,9 +56,9 @@ export async function answerScreenshot(messageId, env) {
     const started = Date.now();
     const { holdings, ...result } = await readScreenshot(image, response.headers.get("Content-Type"), env.GEMINI_API_KEY);
     Object.assign(log, result, { ai: "ok", holdings: holdings.length, gemini_ms: Date.now() - started });
-    return { text: holdings.length ? format(holdings) : RETRY_TEXT, log };
+    return { messages: [holdings.length ? confirmMessage(holdings.slice(0, MAX_STOCKS), holdings.length) : { type: "text", text: RETRY_TEXT }], log };
   } catch (error) {
-    return { text: RETRY_TEXT, log: { ...log, ai: describeError(error) } };
+    return { messages: [{ type: "text", text: isBusy(error) ? BUSY_TEXT : RETRY_TEXT }], log: { ...log, ai: describeError(error) } };
   }
 }
 
@@ -80,24 +82,30 @@ const isHolding = (h) =>
 
 // 代號以官方名單為準；截圖上的代號與股名對不起來時，寧可留空讓本人確認。
 function findSymbol({ name, symbol }) {
-  const official = Object.entries(DEMO_NAMES).find(([, officialName]) => officialName === name.replace(/\s/g, ""))?.[0];
+  const official = symbolByName(name);
   return official && (!symbol || symbol === official) ? official : null;
 }
 
 const UNCLEAR = "看不清楚";
-const num = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 4 });
-const signed = (n) => (n > 0 ? "+" : "") + num(n);
 
-function format(holdings) {
-  const more = holdings.length > MAX_STOCKS ? `，一次最多 ${MAX_STOCKS} 檔，先列前 ${MAX_STOCKS} 檔` : "";
+function confirmMessage(holdings, total) {
+  const known = holdings.filter((h) => h.symbol);
+  const message = { type: "text", text: format(holdings, total, known.length) };
+  return known.length ? { ...message, quickReply: confirmButtons(known) } : message;
+}
+
+function format(holdings, total, known) {
+  const more = total > MAX_STOCKS ? `，一次最多 ${MAX_STOCKS} 檔，先列前 ${MAX_STOCKS} 檔` : "";
   return [
-    `【試作，只限假截圖】\n讀到 ${holdings.length} 檔${more}。請確認是否正確：`,
-    ...holdings.slice(0, MAX_STOCKS).map((h, i) => {
+    `【試作，只限假截圖】\n讀到 ${total} 檔${more}。請確認是否正確：`,
+    ...holdings.map((h, i) => {
       const cost = h.cost === null ? UNCLEAR : num(h.cost);
       const pnl = h.pnl === null ? UNCLEAR : signed(h.pnl);
       const percent = h.pnl_percent === null ? "" : `（${signed(h.pnl_percent)}%）`;
       return `${i + 1}. ${h.name}（${h.symbol ?? "查不到代號"}）\n成本 ${cost}｜損益 ${pnl}${percent}`;
     }),
-    "目前只測試辨識，還不會分析。Worker 沒有儲存截圖與持股。",
+    known === 0 ? "沒有可以分析的股票，請直接傳代號，例如 2330。"
+      : [known < holdings.length && "查不到代號的股票不會分析。", "正確的話，請點下方按鈕；不對的話，請重傳截圖。"].filter(Boolean).join("\n"),
+    "Worker 沒有儲存截圖與持股。",
   ].join("\n\n");
 }

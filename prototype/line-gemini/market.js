@@ -34,7 +34,7 @@ export function openMarket(token, today = new Date()) {
   async function get(dataset, symbol, days) {
     if (log.finmind_requests >= MAX_REQUESTS) throw new Error("請求數已達上限");
     log.finmind_requests += 1;
-    const query = new URLSearchParams({ dataset, data_id: symbol, start_date: daysAgo(days) });
+    const query = new URLSearchParams({ dataset, ...(symbol && { data_id: symbol }), start_date: daysAgo(days) });
     const response = await fetch(`https://api.finmindtrade.com/api/v4/data?${query}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       signal: AbortSignal.timeout(10_000),
@@ -50,6 +50,9 @@ export function openMarket(token, today = new Date()) {
     log.finmind_error = /^(FinMind|請求數)/.test(error.message) ? error.message : error.name;
     return null;
   });
+
+  /** 原始資料列，舊到新；查詢失敗回傳 null。 */
+  const rows = (dataset, symbol, days) => attempt(get(dataset, symbol, days));
 
   function loadBars(symbol, days) {
     const key = `${symbol} ${days}`;
@@ -100,5 +103,5 @@ export function openMarket(token, today = new Date()) {
     return comparePeers(target.adjusted, Object.fromEntries(PEERS[symbol].map((s, i) => [names[s] ?? s, peers[i]?.adjusted])));
   }
 
-  return { loadStock, loadPeers, log };
+  return { loadStock, loadPeers, rows, log };
 }

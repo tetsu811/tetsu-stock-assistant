@@ -18,7 +18,7 @@ const SCHEMA = {
   required: ["technical", "chips"],
 };
 
-const FORBIDDEN = /建議|停損|停利|加碼|減碼|目標價|進場|出場|Tetsu/i;
+export const FORBIDDEN = /建議|停損|停利|加碼|減碼|目標價|進場|出場|Tetsu/i;
 
 /** 向 Gemini 要白話解讀；失敗或沒通過檢查時，text 只含程式整理的數據。 */
 export async function writeReport(stock, apiKey, holding) {
@@ -45,7 +45,7 @@ export async function writeReport(stock, apiKey, holding) {
 }
 
 // 比對時忽略正負號，因為「-860」會寫成「減少 860」。
-const numbersIn = (value) => (value.match(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g) ?? []).map((n) => Number(n.replaceAll(",", "")));
+export const numbersIn = (value) => (value.match(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g) ?? []).map((n) => Number(n.replaceAll(",", "")));
 
 const direction = (from, to) => (to > from ? "上升" : to < from ? "下降" : "持平");
 
@@ -56,7 +56,7 @@ function withDirections(stock) {
 }
 
 // 抓「從 76.4 升至 75.8」這種數字都對、方向寫反的句子。
-function hasWrongDirection(written) {
+export function hasWrongDirection(written) {
   const changes = written.matchAll(/[從由][^\d，。]{0,6}([\d,.]*\d)[^\d，。]{0,4}?([升漲增降跌滑減])[^\d，。]{0,3}([\d,.]*\d)/g);
   return [...changes].some(([, from, verb, to]) => {
     const [before, after] = [from, to].map((n) => Number(n.replaceAll(",", "")));

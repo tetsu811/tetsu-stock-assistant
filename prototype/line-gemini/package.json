@@ -1,0 +1,10 @@
+{
+  "name": "tetsu-line-gemini-prototype",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "try": "node --env-file=.dev.vars try-gemini.js",
+    "try-screenshots": "node --env-file=.dev.vars try-screenshots.js"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "1-names-only.png": [
+    { "name": "台積電", "symbol": "2330", "cost": 980.5, "pnl": 104500, "pnl_percent": 10.66 },
+    { "name": "鴻海", "symbol": "2317", "cost": 212.35, "pnl": -27700, "pnl_percent": -6.52 },
+    { "name": "聯發科", "symbol": "2454", "cost": 1325, "pnl": 8640, "pnl_percent": 3.26 }
+  ],
+  "2-six-stocks.png": [
+    { "name": "台達電", "symbol": "2308", "cost": 402.18, "pnl": 15820, "pnl_percent": 7.87 },
+    { "name": "富邦金", "symbol": "2881", "cost": 91.4, "pnl": -3150, "pnl_percent": -1.15 },
+    { "name": "長榮", "symbol": "2603", "cost": 198.72, "pnl": 42600, "pnl_percent": 10.72 },
+    { "name": "聯電", "symbol": "2303", "cost": 51.06, "pnl": -8920, "pnl_percent": -3.49 },
+    { "name": "元大台灣50", "symbol": "0050", "cost": 62.85, "pnl": 21375, "pnl_percent": 11.34 },
+    { "name": "中華電", "symbol": "2412", "cost": 124.5, "pnl": 1260, "pnl_percent": 1.01 }
+  ],
+  "3-missing-fields.png": [
+    { "name": "台積電", "symbol": "2330", "cost": null, "pnl": 52300, "pnl_percent": 5.31 },
+    { "name": "國泰永續高股", "symbol": null, "cost": 21.87, "pnl": null, "pnl_percent": null }
+  ]
+}

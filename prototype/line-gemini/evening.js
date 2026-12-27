@@ -1,8 +1,9 @@
 // 大盤晚報：數字、溫度計與判斷由程式產生，AI 只把已算好的事實改寫成總結。
-import { loadEvents, parseCsv } from "./events.js";
+import { loadEvents } from "./events.js";
 import { num, signed } from "./format.js";
 import { askGemini, describeError } from "./gemini.js";
 import { FORBIDDEN, hasWrongDirection, numbersIn } from "./report.js";
+import { IORB_URL, parseIorb, parseTpexDayTrading, TPEX_DAY_TRADING_URL, usdJpy } from "./sources.js";
 
 const TETSU = "https://raw.githubusercontent.com/tetsu811/cb-dashboard/HEAD";
 const round = (n, digits = 2) => Number(n.toFixed(digits));
@@ -36,7 +37,7 @@ export async function buildEvening(market, apiKey, now) {
   const date = today.date, compact = date.replaceAll("-", "");
   const previousDay = taiex.at(-2)?.date ?? date;
   const json = (name, url) => get(name, url, JSON.parse);
-  const [tpex, flows, txDaily, txOi, miniOi, usd, vix, breadth, tetsu, counts, twseDay, tpexDay, pcr, jpy, dxy, sofr, iorb, rrp, events] = await Promise.all([
+  const [tpex, flows, txDaily, txOi, miniOi, usd, vix, breadth, tetsu, counts, twseDay, tpexDayTrading, pcr, jpy, dxy, sofr, iorb, rrp, events] = await Promise.all([
     market.rows("TaiwanStockPrice", "TPEx", 10),
     market.rows("TaiwanStockTotalInstitutionalInvestors", null, 10),
     market.rows("TaiwanFuturesDaily", "TX", 5),
@@ -48,12 +49,12 @@ export async function buildEvening(market, apiKey, now) {
     json("cnn", `${TETSU}/tw_market_latest.json`),
     json("counts", `https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=${compact}&type=MS&response=json`),
     json("twse_daytrade", `https://www.twse.com.tw/rwd/zh/dayTrading/TWTB4U?date=${compact}&selectType=All&response=json`),
-    json("tpex_daytrade", `https://www.tpex.org.tw/www/zh-tw/intraday/stat?date=${date.replaceAll("-", "/")}&type=Daily&response=json`),
+    get("tpex_daytrade", TPEX_DAY_TRADING_URL, (text) => parseTpexDayTrading(text, date)),
     json("pcr", "https://openapi.taifex.com.tw/v1/PutCallRatio"),
-    json("jpy", "https://query1.finance.yahoo.com/v8/finance/chart/JPY=X?range=5d&interval=1d"),
+    market.rows("TaiwanExchangeRate", "JPY", 20),
     json("dxy", "https://query1.finance.yahoo.com/v8/finance/chart/DX-Y.NYB?range=5d&interval=1d"),
     json("sofr", "https://markets.newyorkfed.org/api/rates/secured/sofr/last/2.json"),
-    get("iorb", `https://fred.stlouisfed.org/graph/fredgraph.csv?id=IORB&cosd=${taipei(now - 20 * 86_400_000).slice(0, 10)}`, parseCsv),
+    get("iorb", IORB_URL, parseIorb),
     json("rrp", `https://markets.newyorkfed.org/api/rp/reverserepo/propositions/search.json?startDate=${taipei(now - 12 * 86_400_000).slice(0, 10)}`),
     loadEvents(get, Date.parse(`${previousDay}T13:30:00Z`), now),
   ]);
@@ -73,11 +74,11 @@ export async function buildEvening(market, apiKey, now) {
     short: foreignPosition(txOi, date),
     breadth: breadth?.series?.at(-1)?.date === date ? breadth.series.at(-1).markets : null,
     counts: readCounts(counts),
-    dayTrading: { 上市: readDayTrading(twseDay, compact), 上櫃: readDayTrading(tpexDay, compact) },
+    dayTrading: { 上市: readDayTrading(twseDay, compact), 上櫃: tpexDayTrading },
     pcr: Array.isArray(pcr) ? pcr.find((r) => r.Date === compact)?.["PutCallOIRatio%"] : null,
     usd: lastTwo(usd, (r) => r.spot_sell),
     vix: lastTwo(vix, (r) => r.Close),
-    jpy: lastTwo(yahooRows(jpy), (r) => r.close),
+    jpy: lastTwo(usdJpy(usd, jpy), (r) => r.close),
     dxy: lastTwo(yahooRows(dxy), (r) => r.close),
     spread: readSpread(sofr, iorb),
     events,
@@ -269,14 +270,14 @@ function format(f, summary) {
     "",
     "【外匯與美元資金】",
     moved("美元/台幣（銀行即期賣出）", f.usd),
-    moved("美元/日圓", f.jpy),
+    moved("美元/日圓（銀行匯率換算）", f.jpy),
     moved("美元指數", f.dxy),
     f.spread ? `SOFR − IORB ${signed(f.spread.points)} 個基點（${mmdd(f.spread.date)}）` : `SOFR − IORB：${none}`,
     "",
     "【美國重要數據】",
     ...eventLines(f.events),
     "",
-    "來源：FinMind、證交所、櫃買、期交所、Tetsu 市場廣度、Yahoo、紐約聯準銀行、FRED、Forex Factory。各項日期不同，請看括號。僅供試作，不構成買賣建議。",
+    "來源：FinMind、證交所、櫃買、期交所、Tetsu 市場廣度、Yahoo、聯準會、紐約聯準銀行、FRED、Forex Factory。各項日期不同，請看括號。僅供試作，不構成買賣建議。",
   ].join("\n");
 }
 

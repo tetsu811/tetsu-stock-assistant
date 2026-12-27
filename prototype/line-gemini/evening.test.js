@@ -33,7 +33,8 @@ beforeEach(() => {
     ],
     "TaiwanFuturesInstitutionalInvestors TX": [oi("2026-12-23", "外資", 6379, 104982), oi("2026-12-24", "外資", 6071, 105555)],
     "TaiwanFuturesInstitutionalInvestors MTX": [oi("2026-12-24", "自營商", 850, 7300), oi("2026-12-24", "投信", 106, 142), oi("2026-12-24", "外資", 3641, 2254)],
-    "TaiwanExchangeRate USD": [{ date: "2026-12-23", spot_sell: 33.15 }, { date: "2026-12-24", spot_sell: 33.095 }],
+    "TaiwanExchangeRate USD": [{ date: "2026-12-23", spot_buy: 33.05, spot_sell: 33.15 }, { date: "2026-12-24", spot_buy: 32.995, spot_sell: 33.095 }],
+    "TaiwanExchangeRate JPY": [{ date: "2026-12-23", spot_buy: 0.2027, spot_sell: 0.2067 }, { date: "2026-12-24", spot_buy: 0.2021, spot_sell: 0.2061 }],
     "USStockPrice ^VIX": [{ date: "2026-12-22", Close: 17.35 }, { date: "2026-12-23", Close: 15.68 }],
   };
   web = {
@@ -41,12 +42,11 @@ beforeEach(() => {
     tw_market_latest: { fear_greed: { score: 54.3 } },
     MI_INDEX: { stat: "OK", tables: [{ title: "漲跌證券數合計", data: [["上漲(漲停)", "5,024(48)", "651(18)"], ["下跌(跌停)", "4,695(139)", "321(1)"], ["持平", "798", "105"]] }] },
     TWTB4U: { stat: "OK", date: "20261224", tables: [{ data: [["2,402,928,000", "30.06", "1", "50.75", "1", "50.88"]] }] },
-    "intraday/stat": { date: "20261224", tables: [{ data: [["413,175,000", "30.98%", "1", "58.31%", "1", "58.42%"]] }] },
+    tpex_intraday_trading_statistics: [{ Date: "1151224", DayTradingValueOfBuyOfTheMarket: "58.31%", DayTradingValueOfSellsOfTheMarket: "58.42%" }],
     PutCallRatio: [{ Date: "20261224", "PutCallOIRatio%": "59.95" }, { Date: "20261223", "PutCallOIRatio%": "45.46" }],
-    "JPY=X": yahoo(161.61, 161.81),
     "DX-Y.NYB": yahoo(106.37, 106.06),
     sofr: { refRates: [{ effectiveDate: "2026-12-23", percentRate: 4.19 }, { effectiveDate: "2026-12-22", percentRate: 4.17 }] },
-    "id=IORB": "observation_date,IORB\n2026-12-22,4.15\n2026-12-23,4.15\n2026-12-24,4.15\n",
+    "rel=PRATES": '"Time Period","RESBME_N.D","RESBMS_N.D","RESBM_N.D"\n2026-12-22,,,4.15\n2026-12-23,,,4.15\n2026-12-24,,,4.15\n',
     "id=PCEPILFE": "observation_date,PCEPILFE\n2026-10-01,130.0\n2026-11-01,130.3\n",
     reverserepo: { repo: { operations: [{ operationDate: "2026-12-24", totalAmtAccepted: 850000000 }, { operationDate: "2026-12-23", totalAmtAccepted: 1415000000 }] } },
     ff_calendar: [
@@ -86,7 +86,7 @@ test("晚報包含每一個要求的項目", async () => {
   for (const part of ["大盤晚報｜2026-12-24", "38,040.02（+2.06%）", "290.22（+0.1%）", "6,000 億", "0.75 倍", "上漲 651／下跌 321／持平 105",
     "台指期 38,306，正價差 265.98 點", "外資 +25 億", "投信 -5 億", "自營商 +20 億", "淨空單 99,484 口，增加 881 口",
     "上市 20MA 228/490（46.5%）、60MA 130/488（26.6%）", "上櫃 20MA 110/490", "上市 50.8%、上櫃 58.4%",
-    "Put/Call 未平倉比 59.95%", "VIX 15.68，日變 -1.67（12/23）", "33.095，日變 -0.055（12/24）", "161.81", "106.06",
+    "Put/Call 未平倉比 59.95%", "VIX 15.68，日變 -1.67（12/23）", "33.095，日變 -0.055（12/24）", "美元/日圓（銀行匯率換算） 161.9，日變 +0.2（12/24）", "106.06",
     "SOFR − IORB +4 個基點（12/23）", "戰略溫度計", "核心 PCE 物價月增率：公布 0.2%，預期 0.2%，前次 0.3%", "初領失業金人數", "不構成買賣建議"]) {
     assert.ok(pushed().includes(part), `${part}\n${pushed()}`);
   }
@@ -129,9 +129,25 @@ test("三次排程用同一個 retry key，LINE 不會重複送", async () => {
 });
 
 test("國外來源失敗不影響推播，只標明未取得", async () => {
-  for (const key of ["JPY=X", "DX-Y.NYB", "sofr", "id=IORB", "ff_calendar", "tw_market_latest", "reverserepo"]) delete web[key];
+  for (const key of ["DX-Y.NYB", "sofr", "rel=PRATES", "ff_calendar", "tw_market_latest", "reverserepo"]) delete web[key];
+  delete finmind["TaiwanExchangeRate JPY"];
   await run();
-  for (const part of ["美元/日圓：未取得", "美元指數：未取得", "SOFR − IORB：未取得", "重要數據行程：未取得"]) assert.ok(pushed().includes(part), part);
+  for (const part of ["美元/日圓（銀行匯率換算）：未取得", "美元指數：未取得", "SOFR − IORB：未取得", "重要數據行程：未取得"]) assert.ok(pushed().includes(part), part);
+});
+
+test("新來源的格式改變時，只有該項未取得，並記錄原因", async () => {
+  web["rel=PRATES"] = "<!doctype html>";
+  web.tpex_intraday_trading_statistics = { message: "changed" };
+  await run(LAST);
+  assert.match(pushed(), /SOFR − IORB：未取得/);
+  assert.match(pushed(), /上市 50.8%、上櫃 尚未更新/);
+  const { failed } = JSON.parse(logs.at(-1));
+  assert.deepEqual(failed.map((f) => f.split(" ")[0]).sort(), ["iorb", "tpex_daytrade"]);
+});
+
+test("日圓、IORB、上櫃當沖不再使用從 Cloudflare 抓不到的來源", async () => {
+  await run();
+  for (const old of ["JPY=X", "id=IORB", "intraday/stat"]) assert.ok(!calls.some((c) => c.url.includes(old)), old);
 });
 
 test("空單與台幣的對照由程式判斷", async () => {
